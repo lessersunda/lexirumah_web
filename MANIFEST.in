@@ -1,0 +1,2 @@
+graft lexirumah_web
+global-exclude *.py[co]
