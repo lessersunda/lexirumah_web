@@ -1,9 +1,11 @@
 import collections
 
+import cldfbench
 from clld.cliutil import Data, bibtex2source
 from clld.db.meta import DBSession
 from clld.db.models import common
 from clld.lib import bibtex
+from clld_glottologfamily_plugin.util import load_families
 from clldutils.color import qualitative_colors  # noqa: F401
 from clldutils.misc import nfilter
 from pycldf import Sources
@@ -37,18 +39,27 @@ def main(args):
         description=args.cldf.properties.get("dc:bibliographicCitation"),
     )
 
+    languages = []
     for lang in args.cldf.iter_rows(
         "LanguageTable", "id", "glottocode", "name", "latitude", "longitude"
     ):
-        data.add(
-            models.Variety,
-            lang["id"],
-            id=lang["id"],
-            name=lang["name"],
-            latitude=lang["latitude"],
-            longitude=lang["longitude"],
-            glottocode=lang["glottocode"],
+        languages.append(
+            (
+                lang["glottocode"],
+                data.add(
+                    models.Variety,
+                    lang["id"],
+                    id=lang["id"],
+                    name=lang["name"],
+                    latitude=lang["latitude"],
+                    longitude=lang["longitude"],
+                    glottocode=lang["glottocode"],
+                ),
+            )
         )
+    load_families(
+        data, languages, glottolog_repos=cldfbench.catalogs.Glottolog.default_location()
+    )
 
     for rec in bibtex.Database.from_file(args.cldf.bibpath, lowercase=True):
         data.add(common.Source, rec.id, _obj=bibtex2source(rec))

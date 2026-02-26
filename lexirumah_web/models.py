@@ -1,6 +1,7 @@
 from clld import interfaces
 from clld.db.meta import Base, CustomModelMixin  # noqa: F401
 from clld.db.models import common
+from clld_glottologfamily_plugin.models import HasFamilyMixin
 from sqlalchemy import Boolean  # noqa: F401
 from sqlalchemy import String  # noqa: F401
 from sqlalchemy import UniqueConstraint  # noqa: F401
@@ -21,7 +22,7 @@ from zope.interface import implementer
 
 
 @implementer(interfaces.ILanguage)
-class Variety(CustomModelMixin, common.Language):
+class Variety(HasFamilyMixin, CustomModelMixin, common.Language):
     pk = Column(Integer, ForeignKey("language.pk"), primary_key=True)
     glottocode = Column(Unicode)
 
