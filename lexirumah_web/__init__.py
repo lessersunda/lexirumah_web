@@ -9,6 +9,16 @@ from pyramid.config import Configurator
 from lexirumah_web import models  # noqa: F401
 
 
+def _(s: str) -> str:
+    return s
+
+
+_("Parameters")
+_("Parameter")
+_("Languages")
+_("Language")
+
+
 def main(global_config, **settings):
     """This function returns a Pyramid WSGI application."""
     config = Configurator(settings=settings)
