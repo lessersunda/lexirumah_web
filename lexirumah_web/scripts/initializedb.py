@@ -16,18 +16,22 @@ from lexirumah_web import models
 
 def main(args):
     data = Data()
+    props = args.cldf.tablegroup.common_props
     data.add(
         common.Dataset,
         lexirumah_web.__name__,
-        id=lexirumah_web.__name__,
-        domain="",
-        publisher_name="",
-        publisher_place="",
-        publisher_url="",
-        license="http://creativecommons.org/licenses/by/4.0/",
+        id=props["rdf:id"],
+        name=props["dc:title"],
+        description=props["dc:description"],
+        markup_description=props["dc:title"],
+        domain=props["special:domain"],
+        publisher_name=props["dc:publisher"],
+        publisher_place=props["special:publisher_place"],
+        publisher_url=props["special:publisher_url"],
+        license=props["dc:license"],
         jsondata={
-            "license_icon": "cc-by.png",
-            "license_name": "Creative Commons Attribution 4.0 International License",
+            "license_icon": props["special:license_icon"],
+            "license_name": props["special:license_name"],
         },
     )
 
@@ -67,16 +71,31 @@ def main(args):
     refs = collections.defaultdict(list)
 
     for param in args.cldf.iter_rows(
-        "ParameterTable", "id", "concepticonReference", "name"
+        "ParameterTable",
+        "id",
+        "concepticonReference",
+        "name",
+        "Indonesian",
+        "Semantic_Field",
     ):
         data.add(
             models.Concept,
             param["id"],
             id=param["id"],
-            name="{} [{}]".format(param["name"], param["id"]),
+            name=param["name"],
+            concepticon_id=param["concepticonReference"],
+            indonesian=param["Indonesian"],
+            semanticfield=param["Semantic_Field"],
         )
     for form in args.cldf.iter_rows(
-        "FormTable", "id", "form", "languageReference", "parameterReference", "source"
+        "FormTable",
+        "id",
+        "form",
+        "languageReference",
+        "parameterReference",
+        "source",
+        "comment",
+        "Local_Orthography",
     ):
         vsid = (form["languageReference"], form["parameterReference"])
         vs = data["ValueSet"].get(vsid)
@@ -93,10 +112,12 @@ def main(args):
             sid, pages = Sources.parse(ref)
             refs[(vsid, sid)].append(pages)
         data.add(
-            common.Value,
+            models.Form,
             form["id"],
             id=form["id"],
             name=form["form"],
+            orthographic=form["Local_Orthography"],
+            comment=form["comment"],
             valueset=vs,
         )
 
@@ -115,3 +136,6 @@ def prime_cache(args):
     This procedure should be separate from the db initialization, because
     it will have to be run periodically whenever data has been updated.
     """
+    data = DBSession()
+    for concept in data.query(models.Concept):
+        concept.representation = len(set(lang.language for lang in concept.valuesets))
